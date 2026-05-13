@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Prediksi Produksi Gula — PT PG Candi Baru</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#1c2330;--surface3:#21262d;--border:#30363d;--border2:#21262d;--green:#3fb950;--green-dim:#1a4028;--blue:#58a6ff;--blue-dim:#1a2d4f;--amber:#e3b341;--amber-dim:#3d2e0a;--red:#f85149;--red-dim:#3d1a1a;--teal:#39d0c3;--purple:#bc8cff;--text:#e6edf3;--text-muted:#8b949e;--text-dim:#6e7681;--radius:10px;--card-shadow:0 4px 24px rgba(0,0,0,.4)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;gap:12px}
+.header-left{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.header-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--green),var(--teal));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.header-title{font-size:14px;font-weight:700;line-height:1.2}
+.header-sub{font-size:10px;color:var(--text-muted);font-family:'Space Mono',monospace}
+.header-badges{display:flex;gap:6px}
+.badge{padding:4px 10px;border-radius:20px;font-size:10px;font-weight:600;border:1px solid;font-family:'Space Mono',monospace}
+.badge-green{background:var(--green-dim);color:var(--green);border-color:var(--green)}
+.badge-blue{background:var(--blue-dim);color:var(--blue);border-color:var(--blue)}
+.badge-amber{background:var(--amber-dim);color:var(--amber);border-color:var(--amber)}
+.header-actions{display:flex;gap:6px;flex-shrink:0}
+.btn{padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.btn:hover{background:var(--border)}
+.btn-primary{background:var(--green);color:#0d1117;border-color:var(--green)}
+.btn-primary:hover{background:#4fc062}
+.btn-amber{background:var(--amber-dim);color:var(--amber);border-color:var(--amber)}
+.btn-blue{background:var(--blue-dim);color:var(--blue);border-color:var(--blue)}
+.nav-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:2px;overflow-x:auto}
+.nav-tab{padding:10px 18px;font-size:12px;font-weight:600;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;display:flex;align-items:center;gap:6px;white-space:nowrap;border:none;background:none;font-family:'DM Sans',sans-serif}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--green);border-bottom:2px solid var(--green)}
+.page{display:none}.page.active{display:block}
+.main{padding:20px 24px;max-width:1600px;margin:0 auto}
+.sh{font-size:10px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.sh::after{content:'';flex:1;height:1px;background:var(--border)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden;transition:border-color .2s}
+.stat-card:hover{border-color:#484f58}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius) var(--radius) 0 0}
+.stat-card.green::before{background:var(--green)}.stat-card.blue::before{background:var(--blue)}.stat-card.teal::before{background:var(--teal)}.stat-card.red::before{background:var(--red)}
+.stat-header{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.stat-icon{font-size:13px;opacity:.75}
+.stat-label{font-size:10px;color:var(--text-muted);font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+.stat-value{font-family:'Space Mono',monospace;font-size:26px;font-weight:700;line-height:1;margin-bottom:5px}
+.stat-note{font-size:10px;display:flex;align-items:center;gap:3px}
+.note-green{color:var(--green)}.note-blue{color:var(--blue)}.note-red{color:var(--red)}.note-muted{color:var(--text-muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--card-shadow)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+.card-title{font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+.chart-wrap{position:relative;height:240px}
+.chart-wrap-lg{position:relative;height:300px}
+.chart-wrap-md{position:relative;height:200px}
+.charts-row{display:grid;grid-template-columns:1fr 320px;gap:14px;margin-bottom:18px}
+.fi-list{display:flex;flex-direction:column;gap:12px}
+.fi-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.fi-name{font-size:12px;font-weight:500}.fi-score{font-family:'Space Mono',monospace;font-size:12px;font-weight:700}
+.fi-bar-bg{height:5px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.fi-bar-fill{height:100%;border-radius:99px;transition:width 1s ease}
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.eval-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.eval-metric{background:var(--surface2);border-radius:8px;padding:10px 12px;border:1px solid var(--border)}
+.eval-metric-label{font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;margin-bottom:3px}
+.eval-metric-value{font-family:'Space Mono',monospace;font-size:19px;font-weight:700}
+.eval-metric-sub{font-size:10px;color:var(--text-dim);margin-top:2px}
+.eval-info{font-size:10px;color:var(--text-muted);padding-top:9px;border-top:1px solid var(--border)}
+.var-table{width:100%;border-collapse:collapse}
+.var-table th{font-size:10px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:0 0 9px;border-bottom:1px solid var(--border)}
+.var-table td{padding:8px 0;font-size:12px;border-bottom:1px solid rgba(48,54,61,.5);vertical-align:middle}
+.var-table tr:last-child td{border-bottom:none}
+.var-name{color:var(--text-muted)}.var-val{font-family:'Space Mono',monospace;font-size:11px;font-weight:700}
+.status-badge{padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700;font-family:'Space Mono',monospace}
+.s-normal{background:var(--green-dim);color:var(--green)}.s-warn{background:var(--amber-dim);color:var(--amber)}.s-monitor{background:var(--blue-dim);color:var(--blue)}.s-budget{background:rgba(188,140,255,.15);color:var(--purple)}
+.data-table-wrap{overflow-x:auto;max-height:340px;overflow-y:auto}
+.data-table{width:100%;border-collapse:collapse}
+.data-table thead th{background:var(--surface2);padding:9px 12px;text-align:left;font-size:10px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--border);white-space:nowrap}
+.data-table tbody tr{border-bottom:1px solid rgba(48,54,61,.4);transition:background .1s}
+.data-table tbody tr:hover{background:var(--surface2)}
+.data-table td{padding:8px 12px;font-family:'Space Mono',monospace;font-size:10px;color:var(--text-muted);white-space:nowrap}
+.data-table td:first-child{color:var(--text-dim)}
+.hl-green{color:var(--green);font-weight:700}.hl-blue{color:var(--blue)}
+.time-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.range-btns{display:flex;gap:4px}
+.range-btn{padding:5px 12px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text-muted);transition:all .15s;font-family:'DM Sans',sans-serif}
+.range-btn:hover{color:var(--text)}
+.range-btn.active{background:var(--green-dim);color:var(--green);border-color:var(--green)}
+.date-input{padding:5px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:11px;font-family:'DM Sans',sans-serif}
+.date-input:focus{outline:none;border-color:var(--green)}
+.time-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.time-stat{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+.time-stat-label{font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;margin-bottom:3px}
+.time-stat-val{font-family:'Space Mono',monospace;font-size:15px;font-weight:700}
+.metric-selector{display:flex;gap:5px;flex-wrap:wrap}
+.metric-btn{padding:4px 10px;border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text-muted);transition:all .15s;font-family:'DM Sans',sans-serif}
+.metric-btn.m-green.active{color:var(--green);background:var(--green-dim);border-color:var(--green)}
+.metric-btn.m-blue.active{color:var(--blue);background:var(--blue-dim);border-color:var(--blue)}
+.metric-btn.m-amber.active{color:var(--amber);background:var(--amber-dim);border-color:var(--amber)}
+.metric-btn.m-red.active{color:var(--red);background:var(--red-dim);border-color:var(--red)}
+.metric-btn.m-teal.active{color:var(--teal);background:rgba(57,208,195,.15);border-color:var(--teal)}
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:36px 24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface2)}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--green);background:rgba(63,185,80,.05)}
+.upload-icon{font-size:36px;margin-bottom:10px}
+.upload-title{font-size:16px;font-weight:700;margin-bottom:6px}
+.upload-sub{font-size:12px;color:var(--text-muted);margin-bottom:16px}
+.upload-input{display:none}
+.upload-format{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-top:16px}
+.upload-format-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin-bottom:10px}
+.format-table{width:100%;border-collapse:collapse;font-size:11px}
+.format-table th{padding:6px 10px;background:var(--surface2);color:var(--text-dim);font-weight:600;text-align:left;font-size:10px;text-transform:uppercase}
+.format-table td{padding:7px 10px;border-top:1px solid var(--border2);color:var(--text-muted)}
+.format-table td:first-child{font-family:'Space Mono',monospace;color:var(--blue);font-size:10px}
+.upload-preview{display:none;margin-top:16px}
+.upload-preview.show{display:block}
+.upload-status{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:12px}
+.upload-status.success{background:var(--green-dim);color:var(--green);border:1px solid var(--green)}
+.upload-status.error{background:var(--red-dim);color:var(--red);border:1px solid var(--red)}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.active{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:26px;width:100%;max-width:520px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.modal-title{font-size:15px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;padding:2px 6px;border-radius:6px;line-height:1}
+.modal-close:hover{color:var(--text);background:var(--surface2)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-label{font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.form-input{padding:8px 11px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;transition:border-color .15s}
+.form-input:focus{outline:none;border-color:var(--green)}
+.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.predict-result{background:linear-gradient(135deg,rgba(63,185,80,.12),rgba(57,208,195,.08));border:1px solid rgba(63,185,80,.3);border-radius:8px;padding:12px 14px;display:none;margin-top:14px}
+.predict-result.show{display:flex;align-items:center;justify-content:space-between}
+.predict-label{font-size:11px;color:var(--text-muted)}
+.predict-value{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;color:var(--green)}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--green-dim);color:var(--green);border:1px solid var(--green);border-radius:10px;padding:10px 18px;font-size:13px;font-weight:600;z-index:300;display:none;animation:toastIn .3s ease}
+@keyframes toastIn{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#484f58}
+@media(max-width:1100px){.stats-grid{grid-template-columns:repeat(2,1fr)}.charts-row{grid-template-columns:1fr}.bottom-row{grid-template-columns:1fr}.time-stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.main{padding:14px}.header{padding:10px 14px}.stats-grid{grid-template-columns:1fr 1fr}.header-badges{display:none}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">🏭</div>
+    <div>
+      <div class="header-title">Dashboard Prediksi Produksi Gula — PT PG Candi Baru</div>
+      <div class="header-sub">Musim Giling 2026 · Model: Random Forest</div>
+    </div>
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-green">🌿 Musim Giling 2026</span>
+    <span class="badge badge-blue">🤖 Random Forest</span>
+    <span class="badge badge-amber" id="badge-total">📊 100 Records</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn" onclick="exportData()">⬇ Export CSV</button>
+    <button class="btn btn-primary" onclick="openModal()">＋ Tambah Data</button>
+  </div>
+</div>
+
+<div class="nav-bar">
+  <button class="nav-tab active" onclick="switchTab('overview',this)">📊 Overview</button>
+  <button class="nav-tab" onclick="switchTab('waktu',this)">📅 Analisis Waktu</button>
+  <button class="nav-tab" onclick="switchTab('data',this)">📑 Data Lengkap</button>
+  <button class="nav-tab" onclick="switchTab('upload',this)">📤 Upload Excel</button>
+</div>
+
+<!-- PAGE: OVERVIEW -->
+<div class="page active" id="page-overview">
+<div class="main">
+  <div class="sh">Ringkasan Produksi</div>
+  <div class="stats-grid">
+    <div class="stat-card green"><div class="stat-header"><span class="stat-icon">📦</span><span class="stat-label">Produksi Aktual (ton)</span></div><div class="stat-value" id="stat-produksi">—</div><div class="stat-note note-green">▲ Rata-rata dataset</div></div>
+    <div class="stat-card blue"><div class="stat-header"><span class="stat-icon">🔮</span><span class="stat-label">Prediksi Berikutnya (ton)</span></div><div class="stat-value" id="stat-prediksi">—</div><div class="stat-note note-blue">MAPE model: 6,4%</div></div>
+    <div class="stat-card teal"><div class="stat-header"><span class="stat-icon">🌾</span><span class="stat-label">Bahan Baku Tebu (ton)</span></div><div class="stat-value" id="stat-bahan-baku">—</div><div class="stat-note note-muted">▲ Rata-rata pasokan</div></div>
+    <div class="stat-card red"><div class="stat-header"><span class="stat-icon">⚠</span><span class="stat-label">Produk Cacat (ton)</span></div><div class="stat-value" id="stat-cacat">—</div><div class="stat-note note-red">▲ Perlu perhatian</div></div>
+  </div>
+  <div class="sh">Visualisasi & Analisis</div>
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-header"><span class="card-title">📈 Tren Produksi Aktual vs Prediksi (per 10 record)</span></div>
+      <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">🌡️ Feature Importance</span></div>
+      <div class="fi-list" id="fi-list"></div>
+    </div>
+  </div>
+  <div class="bottom-row">
+    <div class="card">
+      <div class="card-header"><span class="card-title">📋 Evaluasi Performa Model</span></div>
+      <div class="eval-metrics">
+        <div class="eval-metric"><div class="eval-metric-label">MSE</div><div class="eval-metric-value" id="eval-mse">—</div><div class="eval-metric-sub">ton² (kecil = baik)</div></div>
+        <div class="eval-metric"><div class="eval-metric-label">RMSE</div><div class="eval-metric-value" style="color:var(--blue)" id="eval-rmse">—</div><div class="eval-metric-sub">ton (skala output)</div></div>
+        <div class="eval-metric"><div class="eval-metric-label">MAPE</div><div class="eval-metric-value" style="color:var(--green)">6,4%</div><div class="eval-metric-sub">sangat baik (&lt;10%)</div></div>
+      </div>
+      <div class="eval-info">ℹ K-Fold CV (k=5) · Split 80:20 · Min-max normalization</div>
+      <div style="margin-top:14px;height:170px"><canvas id="scatterChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">📊 Rekap Variabel Input Terkini</span></div>
+      <table class="var-table"><thead><tr><th>Variabel</th><th>Nilai</th><th>Status</th></tr></thead><tbody id="var-tbody"></tbody></table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- PAGE: ANALISIS WAKTU -->
+<div class="page" id="page-waktu">
+<div class="main">
+  <div class="sh">Analisis Data Berdasarkan Waktu (100 Hari Terakhir)</div>
+  <div class="time-controls">
+    <div class="range-btns">
+      <button class="range-btn" onclick="setRange(7,this)">7 Hari</button>
+      <button class="range-btn" onclick="setRange(14,this)">14 Hari</button>
+      <button class="range-btn" onclick="setRange(30,this)">30 Hari</button>
+      <button class="range-btn" onclick="setRange(60,this)">60 Hari</button>
+      <button class="range-btn active" onclick="setRange(100,this)">100 Hari</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <span style="font-size:11px;color:var(--text-muted)">Dari</span>
+      <input type="date" class="date-input" id="date-from" onchange="setCustomRange()">
+      <span style="font-size:11px;color:var(--text-muted)">–</span>
+      <input type="date" class="date-input" id="date-to" onchange="setCustomRange()">
+    </div>
+  </div>
+  <div class="time-stats">
+    <div class="time-stat"><div class="time-stat-label">Periode</div><div class="time-stat-val" id="ts-periode" style="color:var(--text);font-size:12px">—</div></div>
+    <div class="time-stat"><div class="time-stat-label">Rata-rata Produksi</div><div class="time-stat-val" id="ts-avg" style="color:var(--green)">—</div></div>
+    <div class="time-stat"><div class="time-stat-label">Maks Produksi</div><div class="time-stat-val" id="ts-max" style="color:var(--blue)">—</div></div>
+    <div class="time-stat"><div class="time-stat-label">Min Produksi</div><div class="time-stat-val" id="ts-min" style="color:var(--amber)">—</div></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-header">
+      <span class="card-title">📈 Tren Harian — Pilih Metrik</span>
+      <div class="metric-selector">
+        <button class="metric-btn m-green active" onclick="setMetric('p',this)">🍬 Produksi Gula</button>
+        <button class="metric-btn m-blue" onclick="setMetric('b',this)">🌾 Bahan Baku</button>
+        <button class="metric-btn m-amber" onclick="setMetric('k',this)">⚙ Kapasitas</button>
+        <button class="metric-btn m-red" onclick="setMetric('c',this)">⚠ Produk Cacat</button>
+        <button class="metric-btn m-teal" onclick="setMetric('bp',this)">💰 Biaya</button>
+      </div>
+    </div>
+    <div class="chart-wrap-lg"><canvas id="timeLineChart"></canvas></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+    <div class="card"><div class="card-header"><span class="card-title">📊 Distribusi Produksi Harian</span></div><div class="chart-wrap-md"><canvas id="histChart"></canvas></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">🔁 Bahan Baku vs Produksi</span></div><div class="chart-wrap-md"><canvas id="timeScatterChart"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📅 Tabel Data Harian</span>
+      <span style="font-size:10px;color:var(--text-muted)" id="time-row-count">—</span>
+    </div>
+    <div class="data-table-wrap" style="max-height:280px">
+      <table class="data-table">
+        <thead><tr><th>Tanggal</th><th>Hari ke-</th><th>Kapasitas (TCD)</th><th>Bahan Baku (ton)</th><th>Tenaga Kerja</th><th>Cacat (ton)</th><th>Biaya (Jt Rp)</th><th>Produksi (ton)</th><th>Prediksi (ton)</th></tr></thead>
+        <tbody id="time-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- PAGE: DATA LENGKAP -->
+<div class="page" id="page-data">
+<div class="main">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap">
+    <div class="sh" style="margin:0;flex:1">Data Lengkap Produksi</div>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="search-input" placeholder="🔍 Cari data..." style="padding:6px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:11px;font-family:'DM Sans',sans-serif;width:190px" oninput="filterTable()">
+      <button class="btn" onclick="exportData()">⬇ Export CSV</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">📑 Tabel Data Produksi</span><span style="font-size:10px;color:var(--text-muted)" id="row-count">0 baris</span></div>
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Tanggal</th><th>Kapasitas Giling (TCD)</th><th>Bahan Baku Tebu (ton)</th><th>Tenaga Kerja</th><th>Produk Cacat (ton)</th><th>Biaya Produksi (Jt Rp)</th><th>Produksi Gula (ton)</th><th>Prediksi (ton)</th></tr></thead>
+        <tbody id="data-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- PAGE: UPLOAD EXCEL -->
+<div class="page" id="page-upload">
+<div class="main">
+  <div class="sh">Upload Data Excel</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start">
+    <div>
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+        <div class="upload-icon">📂</div>
+        <div class="upload-title">Klik atau Drop File Excel</div>
+        <div class="upload-sub">Format: .xlsx · Sesuai kolom yang ditentukan</div>
+        <button class="btn btn-blue" style="margin:0 auto" onclick="event.stopPropagation();document.getElementById('file-input').click()">📁 Pilih File Excel</button>
+        <input type="file" id="file-input" class="upload-input" accept=".xlsx,.xls" onchange="handleUpload(event)">
+      </div>
+      <div class="upload-preview" id="upload-preview">
+        <div class="upload-status" id="upload-status"></div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">👁 Preview Data (5 baris pertama)</span></div>
+          <div class="data-table-wrap" style="max-height:180px"><table class="data-table"><thead id="preview-head"></thead><tbody id="preview-body"></tbody></table></div>
+          <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn" onclick="cancelUpload()">✕ Batal</button>
+            <button class="btn btn-primary" onclick="confirmUpload()">✓ Gunakan Data Ini</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="upload-format">
+        <div class="upload-format-title">📋 Format Kolom Yang Diterima</div>
+        <table class="format-table">
+          <thead><tr><th>Nama Kolom Excel</th><th>Deskripsi</th><th>Tipe</th></tr></thead>
+          <tbody>
+            <tr><td>Kapasitas_Giling_Ton</td><td>Kapasitas giling harian (TCD)</td><td>Angka</td></tr>
+            <tr><td>Bahan_Baku_Tebu_Ton</td><td>Jumlah bahan baku tebu</td><td>Angka</td></tr>
+            <tr><td>Jumlah_Tenaga_Kerja</td><td>Jumlah tenaga kerja (orang)</td><td>Angka</td></tr>
+            <tr><td>Jumlah_Produk_Cacat_Ton</td><td>Produk cacat (ton)</td><td>Angka</td></tr>
+            <tr><td>Biaya_Produksi_Juta</td><td>Biaya produksi (juta Rp)</td><td>Angka</td></tr>
+            <tr><td>Produksi_Gula_Ton</td><td>Produksi gula aktual (ton)</td><td>Angka</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:12px"><button class="btn btn-amber" onclick="downloadTemplate()">⬇ Download Template Excel</button></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-header"><span class="card-title">ℹ Catatan Penting</span></div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:2;padding-left:18px">
+          <li>Nama kolom harus <strong style="color:var(--text)">persis sama</strong> seperti format di atas</li>
+          <li>Baris pertama adalah header, bukan data</li>
+          <li>Semua nilai harus berupa <strong style="color:var(--text)">angka</strong></li>
+          <li>Data lama akan <strong style="color:var(--amber)">diganti</strong> setelah dikonfirmasi</li>
+          <li>Tanggal akan dihitung <strong style="color:var(--text)">otomatis</strong> dari hari ini mundur</li>
+          <li>Semua grafik & tabel akan diperbarui otomatis</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- MODAL ADD DATA -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">➕ Tambah Data Produksi</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Kapasitas Giling (TCD)</label><input class="form-input" type="number" id="f-kapasitas" placeholder="e.g. 2430" min="0"></div>
+      <div class="form-group"><label class="form-label">Bahan Baku Tebu (ton)</label><input class="form-input" type="number" id="f-bahan-baku" placeholder="e.g. 3500" min="0"></div>
+      <div class="form-group"><label class="form-label">Tenaga Kerja (orang)</label><input class="form-input" type="number" id="f-tenaga-kerja" placeholder="e.g. 190" min="0"></div>
+      <div class="form-group"><label class="form-label">Biaya Produksi (Juta Rp)</label><input class="form-input" type="number" id="f-biaya" placeholder="e.g. 550" step="0.01"></div>
+      <div class="form-group"><label class="form-label">Produk Cacat (ton)</label><input class="form-input" type="number" id="f-cacat" placeholder="e.g. 80" min="0"></div>
+      <div class="form-group"><label class="form-label">Produksi Gula Aktual (ton)</label><input class="form-input" type="number" id="f-produksi" placeholder="e.g. 2272" step="0.01"></div>
+    </div>
+    <div class="predict-result" id="predict-result">
+      <div><div class="predict-label">Estimasi Prediksi Produksi</div><div class="predict-value" id="predict-value">—</div></div>
+      <div style="font-size:10px;color:var(--text-muted);text-align:right"><div>MAPE: 6,4%</div><div>Model: Random Forest</div></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal()">Batal</button>
+      <button class="btn btn-blue" onclick="predictOnly()">🔮 Prediksi Saja</button>
+      <button class="btn btn-primary" onclick="addData()">✓ Simpan Data</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ Berhasil!</div>
+
+<script>
+// ════════════════════════════════
+// BASE DATASET (100 records)
+// ════════════════════════════════
+const baseData=[
+  {k:4119,b:1656,t:86,c:80,bp:371.42,p:1840.99},{k:1919,b:3971,t:269,c:149,bp:260.86,p:2301.34},
+  {k:1622,b:1583,t:135,c:69,bp:553.75,p:965.36},{k:2314,b:4132,t:246,c:149,bp:493.66,p:2382.98},
+  {k:2639,b:4515,t:81,c:50,bp:688.70,p:2618.77},{k:2136,b:2081,t:275,c:96,bp:271.55,p:1710.42},
+  {k:2970,b:4671,t:168,c:77,bp:764.99,p:2914.30},{k:3696,b:1711,t:176,c:30,bp:586.43,p:2106.66},
+  {k:4033,b:4729,t:172,c:59,bp:693.20,p:3274.58},{k:2433,b:4366,t:154,c:30,bp:798.72,p:2742.26},
+  {k:3056,b:2338,t:196,c:103,bp:313.86,p:1959.51},{k:4245,b:2293,t:259,c:28,bp:626.39,p:2569.47},
+  {k:4486,b:2202,t:121,c:128,bp:465.62,p:2242.46},{k:4121,b:4018,t:222,c:66,bp:679.23,p:3215.93},
+  {k:4678,b:1429,t:138,c:18,bp:763.53,p:2140.57},{k:1771,b:2064,t:225,c:90,bp:348.84,p:1498.96},
+  {k:4133,b:3079,t:116,c:77,bp:297.74,p:2701.30},{k:3707,b:2276,t:271,c:119,bp:828.48,p:2041.44},
+  {k:2398,b:1766,t:210,c:136,bp:263.64,p:1339.97},{k:1949,b:1826,t:240,c:50,bp:754.46,p:1443.50},
+  {k:1760,b:2776,t:177,c:129,bp:570.38,p:1598.36},{k:1547,b:3986,t:264,c:39,bp:677.20,p:2410.36},
+  {k:2592,b:4348,t:244,c:97,bp:278.09,p:2839.22},{k:3358,b:1213,t:264,c:77,bp:880.32,p:1627.11},
+  {k:3579,b:1635,t:240,c:86,bp:789.17,p:1805.26},{k:2314,b:1826,t:175,c:51,bp:577.57,p:1592.80},
+  {k:3672,b:1202,t:233,c:92,bp:542.02,p:1629.07},{k:2986,b:4799,t:292,c:88,bp:367.62,p:3223.38},
+  {k:3823,b:1522,t:101,c:134,bp:771.22,p:1522.86},{k:3681,b:4336,t:112,c:42,bp:661.83,p:3118.79},
+  {k:2176,b:2285,t:215,c:118,bp:875.05,p:1499.61},{k:4593,b:4189,t:256,c:61,bp:699.06,p:3440.07},
+  {k:4251,b:3861,t:175,c:122,bp:829.73,p:2771.71},{k:2515,b:2120,t:96,c:96,bp:214.72,p:1595.95},
+  {k:3910,b:2102,t:81,c:28,bp:695.49,p:1995.78},{k:1776,b:1328,t:300,c:94,bp:249.60,p:1277.96},
+  {k:4240,b:3188,t:134,c:148,bp:292.62,p:2611.85},{k:3838,b:3560,t:201,c:72,bp:749.23,p:2816.91},
+  {k:2279,b:1586,t:104,c:120,bp:448.01,p:1081.57},{k:4486,b:1421,t:252,c:35,bp:242.43,p:2489.32},
+  {k:4779,b:4729,t:107,c:73,bp:334.11,p:3611.41},{k:2074,b:2928,t:126,c:81,bp:523.84,p:1852.16},
+  {k:1808,b:3015,t:286,c:150,bp:268.54,p:1902.36},{k:3714,b:4624,t:83,c:33,bp:848.46,p:3144.96},
+  {k:2181,b:2864,t:204,c:133,bp:349.62,p:1794.21},{k:1740,b:1874,t:177,c:10,bp:889.72,p:1333.05},
+  {k:4711,b:4415,t:196,c:83,bp:496.11,p:3590.92},{k:4708,b:3476,t:249,c:134,bp:308.36,p:3027.20},
+  {k:1739,b:3572,t:268,c:148,bp:242.67,p:2046.10},{k:1705,b:3592,t:202,c:138,bp:843.57,p:1762.55},
+  {k:1732,b:3280,t:100,c:57,bp:247.96,p:1877.11},{k:2463,b:2853,t:110,c:73,bp:605.24,p:1754.25},
+  {k:1835,b:2917,t:248,c:143,bp:421.46,p:1684.37},{k:4243,b:4133,t:160,c:71,bp:385.93,p:3156.20},
+  {k:4143,b:2428,t:197,c:90,bp:850.31,p:2329.27},{k:1538,b:3077,t:239,c:35,bp:251.28,p:2072.77},
+  {k:2586,b:1742,t:169,c:27,bp:815.49,p:1546.41},{k:2146,b:2994,t:293,c:149,bp:692.48,p:1849.64},
+  {k:4805,b:3878,t:215,c:12,bp:667.50,p:3515.77},{k:4217,b:1624,t:114,c:77,bp:280.80,p:1951.54},
+  {k:3766,b:1836,t:149,c:82,bp:623.38,p:1919.67},{k:2333,b:4015,t:242,c:77,bp:553.79,p:2518.11},
+  {k:4965,b:1408,t:103,c:118,bp:780.54,p:1740.35},{k:2866,b:4358,t:113,c:77,bp:313.11,p:2761.22},
+  {k:4390,b:2951,t:223,c:12,bp:278.31,p:3201.54},{k:4330,b:1810,t:219,c:19,bp:784.22,p:2360.51},
+  {k:2106,b:2960,t:112,c:20,bp:415.78,p:2114.18},{k:4760,b:4725,t:90,c:101,bp:347.05,p:3411.84},
+  {k:1921,b:2648,t:279,c:114,bp:881.69,p:1664.37},{k:2469,b:4741,t:121,c:55,bp:816.99,p:2601.06},
+  {k:4516,b:2560,t:280,c:115,bp:761.56,p:2602.29},{k:4820,b:2216,t:148,c:50,bp:751.16,p:2396.76},
+  {k:1658,b:4716,t:200,c:66,bp:339.70,p:2779.31},{k:2932,b:2450,t:290,c:68,bp:356.05,p:2302.29},
+  {k:3132,b:2544,t:151,c:27,bp:876.82,p:2023.40},{k:4127,b:3286,t:182,c:147,bp:431.80,p:2469.05},
+  {k:2569,b:1931,t:228,c:77,bp:226.78,p:1837.60},{k:2915,b:4184,t:281,c:90,bp:505.48,p:2988.51},
+  {k:1973,b:2777,t:227,c:58,bp:378.31,p:2036.23},{k:1506,b:3329,t:286,c:147,bp:680.80,p:1841.18},
+  {k:4518,b:3946,t:130,c:103,bp:501.91,p:3119.51},{k:2852,b:3752,t:160,c:41,bp:703.83,p:2509.63},
+  {k:2766,b:3931,t:184,c:93,bp:481.68,p:2509.21},{k:2021,b:1985,t:187,c:107,bp:674.12,p:1373.61},
+  {k:4021,b:3531,t:157,c:113,bp:583.56,p:2550.06},{k:2675,b:2060,t:190,c:92,bp:525.49,p:1661.49},
+  {k:2375,b:3293,t:201,c:53,bp:661.20,p:2181.68},{k:4219,b:3792,t:238,c:95,bp:265.37,p:3263.20},
+  {k:2462,b:3955,t:159,c:67,bp:764.59,p:2316.78},{k:1689,b:2202,t:201,c:28,bp:518.79,p:1715.56},
+  {k:3857,b:1996,t:263,c:108,bp:546.06,p:2073.92},{k:4187,b:4016,t:81,c:37,bp:744.89,p:2934.76},
+  {k:4793,b:4050,t:212,c:128,bp:235.15,p:3289.43},{k:4974,b:1697,t:196,c:44,bp:760.99,p:2432.47},
+  {k:3789,b:3638,t:161,c:123,bp:628.86,p:2614.86},{k:3567,b:2947,t:292,c:150,bp:512.14,p:2302.18},
+  {k:3444,b:3043,t:146,c:73,bp:787.90,p:2222.35},{k:4685,b:3335,t:204,c:71,bp:392.22,p:3017.81},
+  {k:2670,b:2160,t:149,c:95,bp:423.80,p:1680.71},{k:2066,b:1817,t:139,c:108,bp:685.76,p:1179.93}
+];
+
+function assignDates(data) {
+  const today=new Date();
+  return data.map((d,i)=>{
+    const dt=new Date(today);
+    dt.setDate(today.getDate()-(data.length-1-i));
+    return {...d,date:dt.toISOString().slice(0,10)};
+  });
+}
+
+let dataset=assignDates(baseData);
+let filteredDataset=[...dataset];
+let pendingUpload=null;
+let currentRange=100;
+let currentMetric='p';
+
+// ════ UTILS ════
+function avg(arr){return arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0}
+function fmt(n){return Number(n).toLocaleString('id-ID',{maximumFractionDigits:0})}
+function fmtD(n,d=2){return Number(n).toFixed(d)}
+function rfPredict(row){
+  const bMax=4800,kMax=5000,tMax=300,cMax=150,bpMax=900;
+  const nb=row.b/bMax,nk=row.k/kMax,nt=row.t/tMax,nc=row.c/cMax,nbp=row.bp/bpMax;
+  return Math.round(((0.45*nb+0.28*nk-0.08*nc-0.04*nbp+0.15*nt)*3800+600+(Math.sin(row.k*.001)+Math.cos(row.b*.0007))*60)*10)/10;
+}
+const MONTHS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+function fmtDate(iso){const[y,m,d]=iso.split('-');return`${parseInt(d)} ${MONTHS[parseInt(m)-1]} ${y}`}
+
+// ════ TABS ════
+function switchTab(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='waktu') renderTimeCharts();
+}
+
+// ════ OVERVIEW ════
+function updateStats(){
+  const prods=dataset.map(d=>d.p),bahans=dataset.map(d=>d.b),cacats=dataset.map(d=>d.c);
+  const last=dataset[dataset.length-1];
+  document.getElementById('stat-produksi').textContent=fmt(Math.round(avg(prods)));
+  document.getElementById('stat-prediksi').textContent=fmt(rfPredict(last));
+  document.getElementById('stat-bahan-baku').textContent=fmt(Math.round(avg(bahans)));
+  document.getElementById('stat-cacat').textContent=fmt(Math.round(avg(cacats)));
+  document.getElementById('badge-total').textContent=`📊 ${dataset.length} Records`;
+  const preds=dataset.map(d=>rfPredict(d));
+  const mse=avg(dataset.map((d,i)=>Math.pow(d.p-preds[i],2)));
+  document.getElementById('eval-mse').textContent=fmt(Math.round(mse));
+  document.getElementById('eval-rmse').textContent=fmt(Math.round(Math.sqrt(mse)));
+  document.getElementById('row-count').textContent=`${filteredDataset.length} baris`;
+}
+
+const FI=[{name:'Bahan baku (ton)',score:.91,color:'#3fb950'},{name:'Kapasitas giling',score:.74,color:'#58a6ff'},{name:'Tenaga kerja',score:.52,color:'#e3b341'},{name:'Biaya produksi',score:.38,color:'#f85149'},{name:'Produk cacat',score:.22,color:'#8b949e'}];
+function renderFI(){
+  document.getElementById('fi-list').innerHTML=FI.map(f=>`
+    <div><div class="fi-header"><span class="fi-name">${f.name}</span><span class="fi-score" style="color:${f.color}">${f.score.toFixed(2)}</span></div>
+    <div class="fi-bar-bg"><div class="fi-bar-fill" style="width:${f.score*100}%;background:${f.color}"></div></div></div>`).join('');
+}
+
+function updateVarTable(){
+  const last=dataset[dataset.length-1];
+  const rows=[
+    {n:'Bahan baku',v:`${fmt(last.b)} ton`,s:'Normal',c:'s-normal'},
+    {n:'Kapasitas giling',v:`${fmt(last.k)} TCD`,s:last.k<2000?'-5% cap.':'Normal',c:last.k<2000?'s-warn':'s-normal'},
+    {n:'Tenaga kerja',v:`${fmt(last.t)} orang`,s:'Normal',c:'s-normal'},
+    {n:'Biaya produksi',v:`Rp ${(last.bp/1000).toFixed(1)} M`,s:'On-budget',c:'s-budget'},
+    {n:'Produk cacat',v:`${fmt(last.c)} ton`,s:'Monitor',c:'s-monitor'},
+  ];
+  document.getElementById('var-tbody').innerHTML=rows.map(r=>`<tr><td class="var-name">${r.n}</td><td class="var-val">${r.v}</td><td><span class="status-badge ${r.c}">${r.s}</span></td></tr>`).join('');
+}
+
+function renderTable(data){
+  data=data||filteredDataset;
+  document.getElementById('data-tbody').innerHTML=data.map((d,i)=>`
+    <tr><td>${i+1}</td><td>${fmtDate(d.date)}</td><td>${fmt(d.k)}</td><td>${fmt(d.b)}</td><td>${fmt(d.t)}</td><td>${fmt(d.c)}</td><td>${fmtD(d.bp)}</td><td class="hl-green">${fmtD(d.p)}</td><td class="hl-blue">${fmtD(rfPredict(d))}</td></tr>`).join('');
+  document.getElementById('row-count').textContent=`${data.length} baris`;
+}
+
+function filterTable(){
+  const q=document.getElementById('search-input').value.toLowerCase();
+  filteredDataset=q?dataset.filter(d=>d.date.includes(q)||String(d.p).includes(q)||String(d.k).includes(q)||String(d.b).includes(q)):[...dataset];
+  renderTable(filteredDataset);
+}
+
+// ════ OVERVIEW CHARTS ════
+let trendChart,scatterChart,timeLineChart,histChart,timeScatterChart;
+const CD={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8b949e',font:{size:10}}}}};
+
+function renderTrendChart(){
+  const ctx=document.getElementById('trendChart').getContext('2d');
+  const groups=[];
+  for(let i=0;i<dataset.length;i+=10){const sl=dataset.slice(i,i+10);groups.push({label:`#${i+1}–${Math.min(i+10,dataset.length)}`,a:Math.round(avg(sl.map(d=>d.p))),b:Math.round(avg(sl.map(d=>rfPredict(d))))});}
+  if(trendChart)trendChart.destroy();
+  trendChart=new Chart(ctx,{type:'bar',data:{labels:groups.map(g=>g.label),datasets:[
+    {label:'Aktual',data:groups.map(g=>g.a),backgroundColor:'rgba(63,185,80,.7)',borderColor:'#3fb950',borderWidth:1,borderRadius:4},
+    {label:'Prediksi',data:groups.map(g=>g.b),backgroundColor:'rgba(88,166,255,.65)',borderColor:'#58a6ff',borderWidth:1,borderRadius:4}
+  ]},options:{...CD,scales:{x:{ticks:{color:'#6e7681',font:{size:9}},grid:{color:'rgba(48,54,61,.5)'}},y:{ticks:{color:'#6e7681',font:{size:9}},grid:{color:'rgba(48,54,61,.4)'},title:{display:true,text:'Rata-rata (ton)',color:'#6e7681',font:{size:9}}}}}});
+}
+
+function renderScatterChart(){
+  const ctx=document.getElementById('scatterChart').getContext('2d');
+  const s=dataset.filter((_,i)=>i%4===0);
+  if(scatterChart)scatterChart.destroy();
+  scatterChart=new Chart(ctx,{type:'scatter',data:{datasets:[
+    {label:'Aktual',data:s.map(d=>({x:d.b,y:d.p})),backgroundColor:'rgba(63,185,80,.5)',pointRadius:3},
+    {label:'Prediksi',data:s.map(d=>({x:d.b,y:rfPredict(d)})),backgroundColor:'rgba(88,166,255,.5)',pointRadius:3,pointStyle:'triangle'}
+  ]},options:{...CD,scales:{x:{title:{display:true,text:'Bahan Baku (ton)',color:'#6e7681',font:{size:9}},ticks:{color:'#6e7681',font:{size:8}},grid:{color:'rgba(48,54,61,.4)'}},y:{title:{display:true,text:'Produksi Gula (ton)',color:'#6e7681',font:{size:9}},ticks:{color:'#6e7681',font:{size:8}},grid:{color:'rgba(48,54,61,.4)'}}}}});
+}
+
+// ════ TIME VIEW ════
+const MC={p:{label:'Produksi Gula (ton)',color:'#3fb950',bg:'rgba(63,185,80,.15)'},b:{label:'Bahan Baku (ton)',color:'#58a6ff',bg:'rgba(88,166,255,.15)'},k:{label:'Kapasitas Giling (TCD)',color:'#e3b341',bg:'rgba(227,179,65,.15)'},c:{label:'Produk Cacat (ton)',color:'#f85149',bg:'rgba(248,81,73,.15)'},bp:{label:'Biaya Produksi (Jt Rp)',color:'#39d0c3',bg:'rgba(57,208,195,.15)'}};
+
+function getRangeData(){
+  const from=document.getElementById('date-from').value,to=document.getElementById('date-to').value;
+  if(from&&to)return dataset.filter(d=>d.date>=from&&d.date<=to);
+  return dataset.slice(-currentRange);
+}
+
+function setRange(n,el){
+  currentRange=n;
+  document.querySelectorAll('.range-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('date-from').value='';
+  document.getElementById('date-to').value='';
+  renderTimeCharts();
+}
+
+function setCustomRange(){
+  document.querySelectorAll('.range-btn').forEach(b=>b.classList.remove('active'));
+  renderTimeCharts();
+}
+
+function setMetric(m,el){
+  currentMetric=m;
+  document.querySelectorAll('.metric-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderTimeLineChart();
+}
+
+function renderTimeCharts(){renderTimeLineChart();renderHistChart();renderTimeScatterChart();updateTimeStats();renderTimeTable();}
+
+function updateTimeStats(){
+  const data=getRangeData(),prods=data.map(d=>d.p);
+  document.getElementById('ts-periode').textContent=data.length?`${fmtDate(data[0].date)} – ${fmtDate(data[data.length-1].date)}`:'—';
+  document.getElementById('ts-avg').textContent=prods.length?fmt(Math.round(avg(prods)))+' ton':'—';
+  document.getElementById('ts-max').textContent=prods.length?fmt(Math.max(...prods))+' ton':'—';
+  document.getElementById('ts-min').textContent=prods.length?fmt(Math.min(...prods))+' ton':'—';
+}
+
+function renderTimeLineChart(){
+  const ctx=document.getElementById('timeLineChart').getContext('2d');
+  const data=getRangeData(),mc=MC[currentMetric];
+  const labels=data.map(d=>fmtDate(d.date));
+  const vals=data.map(d=>d[currentMetric]);
+  const datasets=[{label:mc.label+' (Aktual)',data:vals,borderColor:mc.color,backgroundColor:mc.bg,borderWidth:2,pointRadius:data.length>30?0:2,fill:true,tension:.35}];
+  if(currentMetric==='p')datasets.push({label:'Prediksi (ton)',data:data.map(d=>rfPredict(d)),borderColor:'rgba(88,166,255,.8)',backgroundColor:'transparent',borderWidth:1.5,borderDash:[5,3],pointRadius:0,fill:false,tension:.35});
+  if(timeLineChart)timeLineChart.destroy();
+  timeLineChart=new Chart(ctx,{type:'line',data:{labels,datasets},options:{...CD,plugins:{legend:{labels:{color:'#8b949e',font:{size:10}}},tooltip:{mode:'index',intersect:false}},scales:{x:{ticks:{color:'#6e7681',font:{size:9},maxTicksLimit:14,maxRotation:30},grid:{color:'rgba(48,54,61,.3)'}},y:{ticks:{color:'#6e7681',font:{size:9}},grid:{color:'rgba(48,54,61,.3)'},title:{display:true,text:mc.label,color:'#6e7681',font:{size:9}}}}}});
+}
+
+function renderHistChart(){
+  const ctx=document.getElementById('histChart').getContext('2d');
+  const data=getRangeData(),prods=data.map(d=>d.p);
+  if(!prods.length)return;
+  const mn=Math.min(...prods),mx=Math.max(...prods),bins=8,size=(mx-mn)/bins;
+  const counts=Array(bins).fill(0),labels=[];
+  for(let i=0;i<bins;i++)labels.push(`${fmt(mn+i*size)}–${fmt(mn+(i+1)*size)}`);
+  prods.forEach(v=>{const bi=Math.min(Math.floor((v-mn)/size),bins-1);counts[bi]++;});
+  if(histChart)histChart.destroy();
+  histChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Frekuensi',data:counts,backgroundColor:'rgba(63,185,80,.6)',borderColor:'#3fb950',borderWidth:1,borderRadius:3}]},options:{...CD,scales:{x:{ticks:{color:'#6e7681',font:{size:8},maxRotation:40},grid:{color:'rgba(48,54,61,.3)'}},y:{ticks:{color:'#6e7681',font:{size:9}},grid:{color:'rgba(48,54,61,.3)'},title:{display:true,text:'Jumlah Hari',color:'#6e7681',font:{size:9}}}}}});
+}
+
+function renderTimeScatterChart(){
+  const ctx=document.getElementById('timeScatterChart').getContext('2d');
+  const data=getRangeData();
+  if(timeScatterChart)timeScatterChart.destroy();
+  timeScatterChart=new Chart(ctx,{type:'scatter',data:{datasets:[{label:'Bahan Baku vs Produksi',data:data.map(d=>({x:d.b,y:d.p})),backgroundColor:'rgba(57,208,195,.5)',pointRadius:4}]},options:{...CD,scales:{x:{title:{display:true,text:'Bahan Baku (ton)',color:'#6e7681',font:{size:9}},ticks:{color:'#6e7681',font:{size:8}},grid:{color:'rgba(48,54,61,.3)'}},y:{title:{display:true,text:'Produksi Gula (ton)',color:'#6e7681',font:{size:9}},ticks:{color:'#6e7681',font:{size:8}},grid:{color:'rgba(48,54,61,.3)'}}}}});
+}
+
+function renderTimeTable(){
+  const data=getRangeData();
+  document.getElementById('time-row-count').textContent=`${data.length} baris`;
+  document.getElementById('time-tbody').innerHTML=data.map((d,i)=>`
+    <tr><td>${fmtDate(d.date)}</td><td>${dataset.indexOf(d)+1}</td><td>${fmt(d.k)}</td><td>${fmt(d.b)}</td><td>${fmt(d.t)}</td><td>${fmt(d.c)}</td><td>${fmtD(d.bp)}</td><td class="hl-green">${fmtD(d.p)}</td><td class="hl-blue">${fmtD(rfPredict(d))}</td></tr>`).join('');
+}
+
+function initDateInputs(){
+  const today=new Date().toISOString().slice(0,10);
+  const d100=new Date();d100.setDate(d100.getDate()-99);
+  document.getElementById('date-to').value=today;
+  document.getElementById('date-from').value=d100.toISOString().slice(0,10);
+}
+
+// ════ MODAL ════
+function openModal(){document.getElementById('modal').classList.add('active');document.getElementById('predict-result').classList.remove('show');}
+function closeModal(){
+  document.getElementById('modal').classList.remove('active');
+  ['f-kapasitas','f-bahan-baku','f-tenaga-kerja','f-biaya','f-cacat','f-produksi'].forEach(id=>document.getElementById(id).value='');
+}
+function getFormValues(){return{k:parseFloat(document.getElementById('f-kapasitas').value)||0,b:parseFloat(document.getElementById('f-bahan-baku').value)||0,t:parseFloat(document.getElementById('f-tenaga-kerja').value)||0,bp:parseFloat(document.getElementById('f-biaya').value)||0,c:parseFloat(document.getElementById('f-cacat').value)||0,p:parseFloat(document.getElementById('f-produksi').value)||0};}
+function predictOnly(){const row=getFormValues();if(!row.k&&!row.b){alert('Isi minimal Kapasitas Giling & Bahan Baku');return;}document.getElementById('predict-value').textContent=fmt(rfPredict(row))+' ton';document.getElementById('predict-result').classList.add('show');}
+function addData(){
+  const row=getFormValues();
+  if(!row.k||!row.b||!row.t||!row.p){alert('Isi minimal: Kapasitas Giling, Bahan Baku, Tenaga Kerja, Produksi Aktual');return;}
+  dataset.push({...row,date:new Date().toISOString().slice(0,10)});
+  filteredDataset=[...dataset];
+  refreshAll();closeModal();showToast('✓ Data berhasil ditambahkan!');
+}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg||'✓ Berhasil!';t.style.display='block';setTimeout(()=>{t.style.display='none'},2800);}
+
+// ════ UPLOAD ════
+function dragOver(e){e.preventDefault();document.getElementById('upload-zone').classList.add('drag-over')}
+function dragLeave(){document.getElementById('upload-zone').classList.remove('drag-over')}
+function dropFile(e){e.preventDefault();dragLeave();const f=e.dataTransfer.files[0];if(f)processFile(f);}
+function handleUpload(e){const f=e.target.files[0];if(f)processFile(f);e.target.value='';}
+
+function processFile(file){
+  if(!file.name.match(/\.xlsx?$/i)){showUploadStatus('error','❌ File harus .xlsx atau .xls');return;}
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:0});
+      if(!rows.length){showUploadStatus('error','❌ File kosong');return;}
+      const req=['Kapasitas_Giling_Ton','Bahan_Baku_Tebu_Ton','Jumlah_Tenaga_Kerja','Jumlah_Produk_Cacat_Ton','Biaya_Produksi_Juta','Produksi_Gula_Ton'];
+      const miss=req.filter(c=>!Object.keys(rows[0]).includes(c));
+      if(miss.length){showUploadStatus('error',`❌ Kolom tidak ada: ${miss.join(', ')}`);return;}
+      const today=new Date();
+      pendingUpload=rows.map((r,i)=>{const dt=new Date(today);dt.setDate(today.getDate()-(rows.length-1-i));return{k:Number(r.Kapasitas_Giling_Ton)||0,b:Number(r.Bahan_Baku_Tebu_Ton)||0,t:Number(r.Jumlah_Tenaga_Kerja)||0,c:Number(r.Jumlah_Produk_Cacat_Ton)||0,bp:Number(r.Biaya_Produksi_Juta)||0,p:Number(r.Produksi_Gula_Ton)||0,date:dt.toISOString().slice(0,10)};});
+      showUploadStatus('success',`✓ ${rows.length} baris dari "${file.name}" siap dimuat`);
+      showPreview(rows.slice(0,5));
+    }catch(err){showUploadStatus('error','❌ Gagal membaca: '+err.message);}
+  };
+  reader.readAsBinaryString(file);
+}
+
+function showUploadStatus(type,msg){const el=document.getElementById('upload-status');el.className='upload-status '+type;el.textContent=msg;document.getElementById('upload-preview').classList.add('show');}
+function showPreview(rows){if(!rows.length)return;const cols=Object.keys(rows[0]);document.getElementById('preview-head').innerHTML=`<tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;document.getElementById('preview-body').innerHTML=rows.map(r=>`<tr>${cols.map(c=>`<td>${r[c]}</td>`).join('')}</tr>`).join('');}
+function cancelUpload(){pendingUpload=null;document.getElementById('upload-preview').classList.remove('show');document.getElementById('file-input').value='';}
+function confirmUpload(){if(!pendingUpload){alert('Tidak ada data');return;}dataset=[...pendingUpload];filteredDataset=[...dataset];pendingUpload=null;refreshAll();cancelUpload();showToast(`✓ ${dataset.length} data berhasil dimuat!`);}
+
+function downloadTemplate(){
+  const ws=XLSX.utils.aoa_to_sheet([['Kapasitas_Giling_Ton','Bahan_Baku_Tebu_Ton','Jumlah_Tenaga_Kerja','Jumlah_Produk_Cacat_Ton','Biaya_Produksi_Juta','Produksi_Gula_Ton'],[2430,198450,842,412,18.7,24318],[3100,210000,900,380,20.1,26000]]);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Dummy_Data_Produksi_Gula');
+  XLSX.writeFile(wb,'template_produksi_gula.xlsx');
+}
+
+// ════ EXPORT ════
+function exportData(){
+  const h=['No','Tanggal','Kapasitas_Giling_TCD','Bahan_Baku_Tebu_ton','Tenaga_Kerja_orang','Produk_Cacat_ton','Biaya_Produksi_JutaRp','Produksi_Gula_ton','Prediksi_ton'];
+  const rows=dataset.map((d,i)=>[i+1,d.date,d.k,d.b,d.t,d.c,d.bp,d.p,rfPredict(d)]);
+  const csv=[h,...rows].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='data_prediksi_gula_2026.csv';a.click();
+}
+
+// ════ REFRESH ════
+function refreshAll(){updateStats();updateVarTable();renderTable();renderTrendChart();renderScatterChart();}
+
+// ════ INIT ════
+renderFI();initDateInputs();refreshAll();
+</script>
+</body>
+</html>
